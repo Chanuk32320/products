@@ -89,7 +89,6 @@ class _DetailProductPageState extends State<DetailProductPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // --- Image Gallery Carousel ---
                       _buildImageCarousel(product),
 
                       Padding(
@@ -97,11 +96,9 @@ class _DetailProductPageState extends State<DetailProductPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // --- Category & Brand Tags ---
                             _buildHeaderTags(product),
                             const SizedBox(height: 8),
 
-                            // --- Product Title ---
                             Text(
                               product.title ?? 'ไม่มีชื่อสินค้า',
                               style: const TextStyle(
@@ -113,27 +110,22 @@ class _DetailProductPageState extends State<DetailProductPage> {
                             ),
                             const SizedBox(height: 12),
 
-                            // --- Price & Discount Section ---
                             _buildPriceSection(product),
                             const SizedBox(height: 12),
 
-                            // --- Rating & Stock Info ---
                             _buildRatingAndStock(product),
                             const SizedBox(height: 16),
                             const Divider(height: 1, color: Color(0xFFEEEEEE)),
                             const SizedBox(height: 16),
 
-                            // --- Description Section ---
                             _buildDescriptionSection(product),
                             const SizedBox(height: 16),
                             const Divider(height: 1, color: Color(0xFFEEEEEE)),
                             const SizedBox(height: 16),
 
-                            // --- Specifications / Product Details ---
                             _buildProductSpecs(product),
                             const SizedBox(height: 16),
 
-                            // --- Customer Reviews Section ---
                             if (product.reviews != null &&
                                 product.reviews!.isNotEmpty) ...[
                               const Divider(
@@ -152,7 +144,6 @@ class _DetailProductPageState extends State<DetailProductPage> {
                 ),
               ),
 
-              // --- Bottom Action Bar ---
               _buildBottomActionBar(context, product),
             ],
           );
@@ -161,7 +152,6 @@ class _DetailProductPageState extends State<DetailProductPage> {
     );
   }
 
-  // --- Image Gallery & Carousel ---
   Widget _buildImageCarousel(ProductsModel product) {
     final images = product.images != null && product.images!.isNotEmpty
         ? product.images!
@@ -234,7 +224,6 @@ class _DetailProductPageState extends State<DetailProductPage> {
     );
   }
 
-  // --- Header Category & Brand Chips ---
   Widget _buildHeaderTags(ProductsModel product) {
     return Row(
       children: [
@@ -654,7 +643,6 @@ class _DetailProductPageState extends State<DetailProductPage> {
     );
   }
 
-  // --- Skeleton Loading View ---
   Widget _buildSkeletonLoading(BuildContext context) {
     return Skeletonizer(
       enabled: true,
