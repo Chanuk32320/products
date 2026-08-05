@@ -4,6 +4,7 @@ import 'package:products/Service/Provider/productProvider.dart';
 import 'package:products/constants.dart';
 import 'package:products/models/productsModel.dart';
 import 'package:products/widgets/productCard.dart';
+import 'package:products/widgets/stateMessageWidget.dart';
 import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -95,16 +96,51 @@ class _CategoriesPageState extends State<CategoriesPage> {
       );
     }
 
+    if (provider.categoryErrorMessage != null && provider.categories.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.red.shade50,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.red.shade200),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.wifi_off_rounded, color: Colors.redAccent, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  provider.categoryErrorMessage!,
+                  style: const TextStyle(color: Colors.red, fontSize: 13),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: () => provider.fetchCategories(),
+                child: const Text('ลองใหม่', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (provider.categories.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
-            const Text(
-              'ไม่พบข้อมูลหมวดหมู่',
-              style: TextStyle(color: Colors.grey),
-            ),
+            const Icon(Icons.inventory_2_outlined, color: Colors.grey, size: 20),
             const SizedBox(width: 8),
+            const Text(
+              'ไม่พบข้อมูลหมวดหมู่สินค้า',
+              style: TextStyle(color: Colors.grey, fontSize: 14),
+            ),
+            const Spacer(),
             TextButton(
               onPressed: () => provider.fetchCategories(),
               child: const Text('ลองใหม่'),
@@ -308,25 +344,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   // รายการหมวดหมู่ทั้งหมด / ที่ค้นพบ
                   Expanded(
                     child: filteredCategories.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.search_off_rounded,
-                                  size: 60,
-                                  color: Colors.grey[300],
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'ไม่พบหมวดหมู่ "$searchQuery"',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    color: Colors.grey[600],
-                                  ),
-                                ),
-                              ],
-                            ),
+                        ? CustomEmptyWidget(
+                            icon: Icons.search_off_rounded,
+                            title: 'ไม่พบหมวดหมู่',
+                            message: 'ไม่พบหมวดหมู่สินค้าที่ตรงกับ "$searchQuery"',
                           )
                         : ListView.separated(
                             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -436,23 +457,34 @@ class _CategoriesPageState extends State<CategoriesPage> {
       );
     }
 
+    if (provider.categoryProductsErrorMessage != null &&
+        provider.categoryProducts.isEmpty) {
+      return CustomErrorWidget(
+        errorMessage: provider.categoryProductsErrorMessage!,
+        onRetry: () {
+          if (provider.selectedCategoryName != null) {
+            provider.fetchCategoryProducts(provider.selectedCategoryName!);
+          } else {
+            provider.fetchCategories();
+          }
+        },
+      );
+    }
+
     if (provider.categoryProducts.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.inventory_2_outlined, size: 80, color: Colors.grey[300]),
-            const SizedBox(height: 16),
-            const Text(
-              'ไม่พบรายการ',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
-            ),
-          ],
-        ),
+      final catName = _formatCategoryName(provider.selectedCategoryName ?? '');
+      return CustomEmptyWidget(
+        icon: Icons.inventory_2_outlined,
+        title: 'ไม่พบรายการสินค้า',
+        message: catName.isNotEmpty
+            ? 'ขณะนี้ไม่พบรายการสินค้าในหมวดหมู่ "$catName"'
+            : 'ขณะนี้ไม่พบรายการสินค้าในหมวดหมู่นี้',
+        onAction: () {
+          if (provider.selectedCategoryName != null) {
+            provider.fetchCategoryProducts(provider.selectedCategoryName!);
+          }
+        },
+        actionLabel: 'ลองใหม่',
       );
     }
 

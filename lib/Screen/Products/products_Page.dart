@@ -3,6 +3,7 @@ import 'package:products/Screen/Products/detailProductPage.dart';
 import 'package:products/Screen/firstPage.dart';
 import 'package:products/models/productsModel.dart';
 import 'package:products/widgets/productCard.dart';
+import 'package:products/widgets/stateMessageWidget.dart';
 import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:products/Service/Provider/productProvider.dart';
@@ -148,41 +149,21 @@ class _ProductsPageState extends State<ProductsPage> {
 
                     if (provider.errorMessage != null &&
                         provider.products.isEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20.0),
-                          child: Column(
-                            children: [
-                              Text(
-                                'เกิดข้อผิดพลาด: ${provider.errorMessage}',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.red,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 10),
-                              ElevatedButton(
-                                onPressed: () => provider.fetchProducts(),
-                                child: const Text('ลองใหม่'),
-                              ),
-                            ],
-                          ),
-                        ),
+                      return CustomErrorWidget(
+                        errorMessage: provider.errorMessage!,
+                        onRetry: () => provider.fetchProducts(),
                       );
                     }
 
                     if (provider.products.isEmpty) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(20.0),
-                          child: Text(
-                            'ไม่พบสินค้า',
-                            style: TextStyle(fontSize: 16, color: Colors.grey),
-                          ),
-                        ),
+                      return CustomEmptyWidget(
+                        title: 'ไม่พบรายการสินค้า',
+                        message: 'ขณะนี้ยังไม่มีรายการสินค้าให้แสดงผล',
+                        onAction: () => provider.fetchProducts(isRefresh: true),
+                        actionLabel: 'โหลดใหม่',
                       );
                     }
+
                     return Column(
                       children: [
                         Center(

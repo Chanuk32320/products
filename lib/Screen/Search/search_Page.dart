@@ -6,6 +6,7 @@ import 'package:products/Service/Provider/productProvider.dart';
 import 'package:products/constants.dart';
 import 'package:products/models/productsModel.dart';
 import 'package:products/widgets/productCard.dart';
+import 'package:products/widgets/stateMessageWidget.dart';
 import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -72,43 +73,6 @@ class _SearchPageState extends State<SearchPage> {
           automaticallyImplyLeading: false,
           title: Row(
             children: [
-              //   onTap: () {
-              //     if (widget.previousPage == null) {
-              //       Navigator.pop(context);
-              //     } else {
-              //       Navigator.pushReplacement(
-              //         context,
-              //         MaterialPageRoute(
-              //           builder: (context) => widget.previousPage!,
-              //         ),
-              //       );
-              //     }
-              //   },
-              //   child: Container(
-              //     width: 44,
-              //     height: 44,
-              //     decoration: BoxDecoration(
-              //       color: Colors.white,
-              //       borderRadius: BorderRadius.circular(12),
-              //       boxShadow: [
-              //         BoxShadow(
-              //           color: Colors.black.withValues(alpha: 0.1),
-              //           spreadRadius: 1,
-              //           blurRadius: 4,
-              //           offset: const Offset(0, 2),
-              //         ),
-              //       ],
-              //     ),
-              //     child: const Center(
-              //       child: Icon(
-              //         Icons.arrow_back_ios_new,
-              //         color: mainColor,
-              //         size: 20,
-              //       ),
-              //     ),
-              //   ),
-              // ),
-              // const SizedBox(width: 12),
               Expanded(
                 child: Container(
                   height: 44,
@@ -169,26 +133,10 @@ class _SearchPageState extends State<SearchPage> {
               final query = _searchController.text.trim();
 
               if (query.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.search_outlined,
-                        size: 80,
-                        color: Colors.grey[300],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'พิมพ์คำค้นหาเพื่อค้นหาสินค้า',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey[600],
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
+                return const CustomEmptyWidget(
+                  icon: Icons.search_rounded,
+                  title: 'ค้นหาสินค้าที่ต้องการ',
+                  message: 'พิมพ์ชื่อสินค้าหรือคำค้นหาในช่องด้านบนเพื่อค้นหาสินค้า',
                 );
               }
 
@@ -254,62 +202,17 @@ class _SearchPageState extends State<SearchPage> {
               }
 
               if (provider.searchErrorMessage != null) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 60,
-                          color: Colors.redAccent,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'เกิดข้อผิดพลาด: ${provider.searchErrorMessage}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Colors.red,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: () => provider.getSearch(query),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: mainColor,
-                            foregroundColor: Colors.white,
-                          ),
-                          child: const Text('ลองใหม่'),
-                        ),
-                      ],
-                    ),
-                  ),
+                return CustomErrorWidget(
+                  errorMessage: provider.searchErrorMessage!,
+                  onRetry: () => provider.getSearch(query),
                 );
               }
 
               if (provider.searchResults.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.search_off_rounded,
-                        size: 80,
-                        color: Colors.grey[300],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'ไม่พบรายการ "$query"',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                    ],
-                  ),
+                return CustomEmptyWidget(
+                  icon: Icons.search_off_rounded,
+                  title: 'ไม่พบสินค้าที่ค้นหา',
+                  message: 'ไม่พบสินค้าที่ตรงกับคำค้นหา "$query"\nลองค้นหาด้วยคำค้นอื่น',
                 );
               }
 

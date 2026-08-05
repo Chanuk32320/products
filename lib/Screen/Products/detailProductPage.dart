@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:products/Service/Provider/productProvider.dart';
 import 'package:products/constants.dart';
 import 'package:products/models/productsModel.dart';
+import 'package:products/widgets/stateMessageWidget.dart';
 import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -63,12 +64,21 @@ class _DetailProductPageState extends State<DetailProductPage> {
           }
 
           if (provider.detailErrorMessage != null) {
-            return _buildErrorWidget(context, provider);
+            return CustomErrorWidget(
+              errorMessage: provider.detailErrorMessage!,
+              onRetry: () {
+                provider.fetchProductById(widget.id);
+              },
+            );
           }
 
           final product = provider.selectedProduct;
           if (product == null) {
-            return _buildNotFoundWidget(context);
+            return const CustomEmptyWidget(
+              title: 'ไม่พบสินค้านี้',
+              message: 'ไม่พบข้อมูลของสินค้าที่ท่านต้องการดู',
+              icon: Icons.inventory_2_outlined,
+            );
           }
 
           return Column(
@@ -671,82 +681,6 @@ class _DetailProductPageState extends State<DetailProductPage> {
             Container(height: 100, width: double.infinity, color: Colors.white),
           ],
         ),
-      ),
-    );
-  }
-
-  // --- Error View ---
-  Widget _buildErrorWidget(BuildContext context, ProductProvider provider) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              size: 70,
-              color: Colors.redAccent,
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'ไม่สามารถโหลดข้อมูลสินค้าได้',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              provider.detailErrorMessage ?? '',
-              style: const TextStyle(fontSize: 13, color: Colors.red),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: () {
-                provider.fetchProductById(widget.id);
-              },
-              icon: const Icon(Icons.refresh, color: Colors.white),
-              label: const Text(
-                'ลองอีกครั้ง',
-                style: TextStyle(color: Colors.white),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: mainColor,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // --- Not Found View ---
-  Widget _buildNotFoundWidget(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.inventory_2_outlined, size: 80, color: Colors.grey[300]),
-          const SizedBox(height: 16),
-          const Text(
-            'ไม่พบข้อมูลสินค้านี้',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -22,6 +22,7 @@ class ProductProvider extends ChangeNotifier {
   bool _isCategoryProductsLoading = false;
   String? _selectedCategoryName;
   String? _categoryErrorMessage;
+  String? _categoryProductsErrorMessage;
 
   ProductsModel? _selectedProduct;
   bool _isDetailLoading = false;
@@ -44,10 +45,19 @@ class ProductProvider extends ChangeNotifier {
   bool get isCategoryProductsLoading => _isCategoryProductsLoading;
   String? get selectedCategoryName => _selectedCategoryName;
   String? get categoryErrorMessage => _categoryErrorMessage;
+  String? get categoryProductsErrorMessage => _categoryProductsErrorMessage;
 
   ProductsModel? get selectedProduct => _selectedProduct;
   bool get isDetailLoading => _isDetailLoading;
   String? get detailErrorMessage => _detailErrorMessage;
+
+  String _cleanErrorMessage(Object error) {
+    String msg = error.toString();
+    if (msg.startsWith('Exception: ')) {
+      msg = msg.substring('Exception: '.length);
+    }
+    return msg;
+  }
 
   Future<void> fetchProducts({bool isRefresh = false}) async {
     if (isRefresh) {
@@ -69,7 +79,7 @@ class ProductProvider extends ChangeNotifier {
       _errorMessage = null;
     } catch (e) {
       _isLoading = false;
-      _errorMessage = e.toString();
+      _errorMessage = _cleanErrorMessage(e);
     }
 
     notifyListeners();
@@ -96,7 +106,7 @@ class ProductProvider extends ChangeNotifier {
     } catch (e) {
       _searchResults = [];
       _isSearchLoading = false;
-      _searchErrorMessage = e.toString();
+      _searchErrorMessage = _cleanErrorMessage(e);
     }
 
     notifyListeners();
@@ -131,7 +141,7 @@ class ProductProvider extends ChangeNotifier {
     } catch (e) {
       _categories = [];
       _isCategoryLoading = false;
-      _categoryErrorMessage = e.toString();
+      _categoryErrorMessage = _cleanErrorMessage(e);
     }
 
     notifyListeners();
@@ -140,6 +150,7 @@ class ProductProvider extends ChangeNotifier {
   Future<void> fetchCategoryProducts(String categoryName) async {
     _selectedCategoryName = categoryName;
     _isCategoryProductsLoading = true;
+    _categoryProductsErrorMessage = null;
     notifyListeners();
 
     try {
@@ -148,9 +159,11 @@ class ProductProvider extends ChangeNotifier {
       );
       _categoryProducts = products;
       _isCategoryProductsLoading = false;
+      _categoryProductsErrorMessage = null;
     } catch (e) {
       _categoryProducts = [];
       _isCategoryProductsLoading = false;
+      _categoryProductsErrorMessage = _cleanErrorMessage(e);
     }
 
     notifyListeners();
@@ -173,7 +186,7 @@ class ProductProvider extends ChangeNotifier {
       _products.addAll(newData);
       _hasMore = newData.length >= _limit;
     } catch (e) {
-      _errorMessage = e.toString();
+      _errorMessage = _cleanErrorMessage(e);
     } finally {
       _isLoadingMore = false;
       notifyListeners();
@@ -193,7 +206,7 @@ class ProductProvider extends ChangeNotifier {
     } catch (e) {
       _selectedProduct = null;
       _isDetailLoading = false;
-      _detailErrorMessage = e.toString();
+      _detailErrorMessage = _cleanErrorMessage(e);
     }
 
     notifyListeners();
