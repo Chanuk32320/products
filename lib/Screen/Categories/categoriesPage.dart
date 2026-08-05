@@ -63,12 +63,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 12),
-                // --- ส่วนแสดง getCategory เรียงอยู่ข้างบน ---
                 _buildCategoryHeader(provider),
                 const SizedBox(height: 12),
                 const Divider(height: 1, color: Color(0xFFEEEEEE)),
 
-                // --- ส่วนแสดงรายการสินค้าจาก getCategoryByname ---
                 Expanded(child: _buildProductList(context, provider, size)),
               ],
             );
@@ -108,7 +106,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.wifi_off_rounded, color: Colors.redAccent, size: 20),
+              const Icon(
+                Icons.wifi_off_rounded,
+                color: Colors.redAccent,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -121,7 +123,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
               const SizedBox(width: 8),
               TextButton(
                 onPressed: () => provider.fetchCategories(),
-                child: const Text('ลองใหม่', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: const Text(
+                  'ลองใหม่',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ],
           ),
@@ -134,7 +139,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
-            const Icon(Icons.inventory_2_outlined, color: Colors.grey, size: 20),
+            const Icon(
+              Icons.inventory_2_outlined,
+              color: Colors.grey,
+              size: 20,
+            ),
             const SizedBox(width: 8),
             const Text(
               'ไม่พบข้อมูลหมวดหมู่สินค้า',
@@ -251,7 +260,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
               child: Column(
                 children: [
                   const SizedBox(height: 12),
-                  // BottomSheet Drag Handle
                   Container(
                     width: 40,
                     height: 5,
@@ -262,7 +270,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Header Title
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20),
                     child: Row(
@@ -282,7 +289,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   ),
                   const SizedBox(height: 12),
 
-                  // ช่องพิมพ์ค้นหา (Search TextField)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
@@ -341,13 +347,13 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   const SizedBox(height: 12),
                   const Divider(height: 1),
 
-                  // รายการหมวดหมู่ทั้งหมด / ที่ค้นพบ
                   Expanded(
                     child: filteredCategories.isEmpty
                         ? CustomEmptyWidget(
                             icon: Icons.search_off_rounded,
                             title: 'ไม่พบหมวดหมู่',
-                            message: 'ไม่พบหมวดหมู่สินค้าที่ตรงกับ "$searchQuery"',
+                            message:
+                                'ไม่พบหมวดหมู่สินค้าที่ตรงกับ "$searchQuery"',
                           )
                         : ListView.separated(
                             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -510,9 +516,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => DetailProductPage(
-                            id: product.id!,
-                          ),
+                          builder: (context) =>
+                              DetailProductPage(id: product.id!),
                         ),
                       );
                     }
