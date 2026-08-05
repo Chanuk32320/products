@@ -1,0 +1,496 @@
+import 'package:flutter/material.dart';
+import 'package:products/Screen/Products/detailProductPage.dart';
+import 'package:products/Service/Provider/productProvider.dart';
+import 'package:products/constants.dart';
+import 'package:products/models/productsModel.dart';
+import 'package:products/widgets/productCard.dart';
+import 'package:provider/provider.dart';
+import 'package:skeletonizer/skeletonizer.dart';
+
+class CategoriesPage extends StatefulWidget {
+  const CategoriesPage({super.key});
+
+  @override
+  State<CategoriesPage> createState() => _CategoriesPageState();
+}
+
+class _CategoriesPageState extends State<CategoriesPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ProductProvider>().fetchCategories();
+    });
+  }
+
+  String _formatCategoryName(String name) {
+    if (name.isEmpty) return '';
+    final words = name.replaceAll('-', ' ').replaceAll('_', ' ').split(' ');
+    return words
+        .map(
+          (w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '',
+        )
+        .join(' ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFFFFCF9),
+      appBar: AppBar(
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [mainColor, secondColor],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+        ),
+        title: const Text(
+          'หมวดหมู่สินค้า',
+          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+        ),
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: Consumer<ProductProvider>(
+          builder: (context, provider, child) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12),
+                // --- ส่วนแสดง getCategory เรียงอยู่ข้างบน ---
+                _buildCategoryHeader(provider),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: Color(0xFFEEEEEE)),
+
+                // --- ส่วนแสดงรายการสินค้าจาก getCategoryByname ---
+                Expanded(child: _buildProductList(context, provider, size)),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryHeader(ProductProvider provider) {
+    if (provider.isCategoryLoading) {
+      return Skeletonizer(
+        enabled: true,
+        child: Container(
+          height: 52,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: const Text('กำลังโหลดหมวดหมู่สินค้า...'),
+        ),
+      );
+    }
+
+    if (provider.categories.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            const Text(
+              'ไม่พบข้อมูลหมวดหมู่',
+              style: TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: () => provider.fetchCategories(),
+              child: const Text('ลองใหม่'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final selectedName = provider.selectedCategoryName ?? '';
+    final displayName = _formatCategoryName(selectedName);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: InkWell(
+        onTap: () => _showCategorySearchPicker(context, provider),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: mainColor.withValues(alpha: 0.3)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.category_rounded, color: mainColor, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'หมวดหมู่สินค้าที่เลือก',
+                      style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      displayName.isEmpty ? 'เลือกหมวดหมู่สินค้า' : displayName,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: mainColor.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: mainColor,
+                  size: 24,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showCategorySearchPicker(
+    BuildContext context,
+    ProductProvider provider,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalContext) {
+        String searchQuery = '';
+        final controller = TextEditingController();
+
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final filteredCategories = provider.categories.where((cat) {
+              final rawName = cat.name ?? cat.slug ?? '';
+              final formattedName = _formatCategoryName(rawName);
+              return rawName.toLowerCase().contains(
+                    searchQuery.toLowerCase(),
+                  ) ||
+                  formattedName.toLowerCase().contains(
+                    searchQuery.toLowerCase(),
+                  );
+            }).toList();
+
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.7,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: Column(
+                children: [
+                  const SizedBox(height: 12),
+                  // BottomSheet Drag Handle
+                  Container(
+                    width: 40,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Header Title
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(
+                      children: [
+                        Icon(Icons.search_rounded, color: mainColor),
+                        SizedBox(width: 8),
+                        Text(
+                          'ค้นหาและเลือกหมวดหมู่',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // ช่องพิมพ์ค้นหา (Search TextField)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      controller: controller,
+                      onChanged: (value) {
+                        setModalState(() {
+                          searchQuery = value;
+                        });
+                      },
+                      decoration: InputDecoration(
+                        hintText: 'พิมพ์เพื่อค้นหาหมวดหมู่สินค้า...',
+                        hintStyle: TextStyle(
+                          color: Colors.grey[400],
+                          fontSize: 14,
+                        ),
+                        prefixIcon: const Icon(Icons.search, color: mainColor),
+                        suffixIcon: controller.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(
+                                  Icons.clear,
+                                  color: Colors.grey,
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  controller.clear();
+                                  setModalState(() {
+                                    searchQuery = '';
+                                  });
+                                },
+                              )
+                            : null,
+                        filled: true,
+                        fillColor: Colors.grey[100],
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(
+                            color: mainColor,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+
+                  // รายการหมวดหมู่ทั้งหมด / ที่ค้นพบ
+                  Expanded(
+                    child: filteredCategories.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.search_off_rounded,
+                                  size: 60,
+                                  color: Colors.grey[300],
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'ไม่พบหมวดหมู่ "$searchQuery"',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            itemCount: filteredCategories.length,
+                            separatorBuilder: (context, index) => const Divider(
+                              height: 1,
+                              indent: 20,
+                              endIndent: 20,
+                            ),
+                            itemBuilder: (context, index) {
+                              final cat = filteredCategories[index];
+                              final rawName = cat.name ?? cat.slug ?? '';
+                              final formattedName = _formatCategoryName(
+                                rawName,
+                              );
+                              final isSelected =
+                                  provider.selectedCategoryName == rawName;
+
+                              return ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 4,
+                                ),
+                                title: Text(
+                                  formattedName,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                    color: isSelected
+                                        ? mainColor
+                                        : Colors.black87,
+                                  ),
+                                ),
+                                trailing: isSelected
+                                    ? const Icon(
+                                        Icons.check_circle_rounded,
+                                        color: mainColor,
+                                      )
+                                    : null,
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  if (!isSelected) {
+                                    provider.fetchCategoryProducts(rawName);
+                                  }
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildProductList(
+    BuildContext context,
+    ProductProvider provider,
+    Size size,
+  ) {
+    if (provider.isCategoryProductsLoading) {
+      return Skeletonizer(
+        enabled: true,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            children: List.generate(
+              6,
+              (index) => ProductCard(
+                onTap: () {},
+                size: size,
+                product: ProductsModel(
+                  index,
+                  'สินค้าหมวดหมู่ Skeleton',
+                  null,
+                  null,
+                  999.0,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  '',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (provider.categoryProducts.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.inventory_2_outlined, size: 80, color: Colors.grey[300]),
+            const SizedBox(height: 16),
+            const Text(
+              'ไม่พบรายการ',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Wrap(
+              alignment: WrapAlignment.start,
+              spacing: 16,
+              runSpacing: 16,
+              children: List.generate(provider.categoryProducts.length, (
+                index,
+              ) {
+                final product = provider.categoryProducts[index];
+                return ProductCard(
+                  size: size,
+                  product: product,
+                  onTap: () {
+                    if (product.id != null) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => DetailProductPage(
+                            id: product.id!,
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
