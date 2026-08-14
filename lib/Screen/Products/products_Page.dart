@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:products/Screen/Products/detailProductPage.dart';
 import 'package:products/Screen/firstPage.dart';
+import 'package:products/bloc/product/product_bloc.dart';
+import 'package:products/bloc/product/product_event.dart';
+import 'package:products/bloc/product/product_state.dart';
 import 'package:products/models/productsModel.dart';
 import 'package:products/widgets/productCard.dart';
 import 'package:products/widgets/stateMessageWidget.dart';
-import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:products/Service/Provider/productProvider.dart';
 import 'package:products/constants.dart';
 
 class ProductsPage extends StatefulWidget {
@@ -23,7 +25,7 @@ class _ProductsPageState extends State<ProductsPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ProductProvider>().fetchProducts();
+      context.read<ProductBloc>().add(const FetchProducts());
     });
     _scrollController.addListener(_onScroll);
   }
@@ -35,13 +37,13 @@ class _ProductsPageState extends State<ProductsPage> {
   }
 
   void _onScroll() {
-    final provider = context.read<ProductProvider>();
+    final state = context.read<ProductBloc>().state;
     if (_scrollController.position.pixels >=
             _scrollController.position.maxScrollExtent - 200 &&
-        !provider.isLoadingMore &&
-        !provider.isLoading &&
-        provider.hasMore) {
-      provider.loadMoreProducts();
+        !state.isLoadingMore &&
+        state.status != ProductStatus.loading &&
+        state.hasMore) {
+      context.read<ProductBloc>().add(LoadMoreProducts());
     }
   }
 
@@ -90,17 +92,18 @@ class _ProductsPageState extends State<ProductsPage> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () =>
-            context.read<ProductProvider>().fetchProducts(isRefresh: true),
+        onRefresh: () async {
+          context.read<ProductBloc>().add(const FetchProducts(isRefresh: true));
+        },
         child: SingleChildScrollView(
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           child: SafeArea(
             child: Column(
               children: [
-                Consumer<ProductProvider>(
-                  builder: (context, provider, child) {
-                    if (provider.isLoading) {
+                BlocBuilder<ProductBloc, ProductState>(
+                  builder: (context, state) {
+                    if (state.status == ProductStatus.loading) {
                       return Skeletonizer(
                         enabled: true,
                         child: Padding(
@@ -147,19 +150,23 @@ class _ProductsPageState extends State<ProductsPage> {
                       );
                     }
 
-                    if (provider.errorMessage != null &&
-                        provider.products.isEmpty) {
+                    if (state.status == ProductStatus.error &&
+                        state.products.isEmpty) {
                       return CustomErrorWidget(
-                        errorMessage: provider.errorMessage!,
-                        onRetry: () => provider.fetchProducts(),
+                        errorMessage: state.errorMessage!,
+                        onRetry: () => context
+                            .read<ProductBloc>()
+                            .add(const FetchProducts()),
                       );
                     }
 
-                    if (provider.products.isEmpty) {
+                    if (state.products.isEmpty) {
                       return CustomEmptyWidget(
                         title: 'ไม่พบรายการสินค้า',
                         message: 'ขณะนี้ยังไม่มีรายการสินค้าให้แสดงผล',
-                        onAction: () => provider.fetchProducts(isRefresh: true),
+                        onAction: () => context
+                            .read<ProductBloc>()
+                            .add(const FetchProducts(isRefresh: true)),
                         actionLabel: 'โหลดใหม่',
                       );
                     }
@@ -171,10 +178,10 @@ class _ProductsPageState extends State<ProductsPage> {
                             alignment: WrapAlignment.start,
                             spacing: 16,
                             runSpacing: 16,
-                            children: List.generate(provider.products.length, (
+                            children: List.generate(state.products.length, (
                               index,
                             ) {
-                              final product = provider.products[index];
+                              final product = state.products[index];
                               return ProductCard(
                                 size: size,
                                 product: product,
@@ -194,7 +201,7 @@ class _ProductsPageState extends State<ProductsPage> {
                             }),
                           ),
                         ),
-                        if (provider.isLoadingMore)
+                        if (state.isLoadingMore)
                           Skeletonizer(
                             enabled: true,
                             child: Padding(

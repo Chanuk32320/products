@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:products/Service/Provider/productProvider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:products/bloc/product/product_bloc.dart';
+import 'package:products/bloc/search/search_bloc.dart';
+import 'package:products/bloc/category/category_bloc.dart';
+import 'package:products/bloc/product_detail/product_detail_bloc.dart';
 import 'package:products/Screen/firstPage.dart';
 
 void main() {
   runApp(
-    MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => ProductProvider())],
+    MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => ProductBloc()),
+        BlocProvider(create: (_) => SearchBloc()),
+        BlocProvider(create: (_) => CategoryBloc()),
+        BlocProvider(create: (_) => ProductDetailBloc()),
+      ],
       child: const MyApp(),
     ),
   );

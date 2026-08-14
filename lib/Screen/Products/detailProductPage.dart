@@ -1,10 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:products/Service/Provider/productProvider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:products/bloc/product_detail/product_detail_bloc.dart';
+import 'package:products/bloc/product_detail/product_detail_event.dart';
+import 'package:products/bloc/product_detail/product_detail_state.dart';
 import 'package:products/constants.dart';
 import 'package:products/models/productsModel.dart';
 import 'package:products/widgets/stateMessageWidget.dart';
-import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class DetailProductPage extends StatefulWidget {
@@ -23,7 +25,7 @@ class _DetailProductPageState extends State<DetailProductPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ProductProvider>().fetchProductById(widget.id);
+      context.read<ProductDetailBloc>().add(FetchProductDetail(id: widget.id));
     });
   }
 
@@ -57,22 +59,24 @@ class _DetailProductPageState extends State<DetailProductPage> {
         ),
         elevation: 0,
       ),
-      body: Consumer<ProductProvider>(
-        builder: (context, provider, child) {
-          if (provider.isDetailLoading) {
+      body: BlocBuilder<ProductDetailBloc, ProductDetailState>(
+        builder: (context, state) {
+          if (state.status == ProductDetailStatus.loading) {
             return _buildSkeletonLoading(context);
           }
 
-          if (provider.detailErrorMessage != null) {
+          if (state.status == ProductDetailStatus.error) {
             return CustomErrorWidget(
-              errorMessage: provider.detailErrorMessage!,
+              errorMessage: state.errorMessage!,
               onRetry: () {
-                provider.fetchProductById(widget.id);
+                context
+                    .read<ProductDetailBloc>()
+                    .add(FetchProductDetail(id: widget.id));
               },
             );
           }
 
-          final product = provider.selectedProduct;
+          final product = state.product;
           if (product == null) {
             return const CustomEmptyWidget(
               title: 'ไม่พบสินค้านี้',

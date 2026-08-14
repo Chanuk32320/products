@@ -1,13 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:products/Screen/Products/detailProductPage.dart';
-import 'package:products/Service/Provider/productProvider.dart';
+import 'package:products/bloc/search/search_bloc.dart';
+import 'package:products/bloc/search/search_event.dart';
+import 'package:products/bloc/search/search_state.dart';
 import 'package:products/constants.dart';
 import 'package:products/models/productsModel.dart';
 import 'package:products/widgets/productCard.dart';
 import 'package:products/widgets/stateMessageWidget.dart';
-import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class SearchPage extends StatefulWidget {
@@ -34,9 +36,9 @@ class _SearchPageState extends State<SearchPage> {
     _debounce = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
       if (text.trim().isEmpty) {
-        context.read<ProductProvider>().clearSearch();
+        context.read<SearchBloc>().add(ClearSearch());
       } else {
-        context.read<ProductProvider>().getSearch(text);
+        context.read<SearchBloc>().add(SearchProducts(keyword: text));
       }
     });
   }
@@ -44,9 +46,9 @@ class _SearchPageState extends State<SearchPage> {
   void _onSearchSubmitted(String text) {
     _debounce?.cancel();
     if (text.trim().isNotEmpty) {
-      context.read<ProductProvider>().getSearch(text);
+      context.read<SearchBloc>().add(SearchProducts(keyword: text));
     } else {
-      context.read<ProductProvider>().clearSearch();
+      context.read<SearchBloc>().add(ClearSearch());
     }
   }
 
@@ -110,7 +112,7 @@ class _SearchPageState extends State<SearchPage> {
                               ),
                               onPressed: () {
                                 _searchController.clear();
-                                context.read<ProductProvider>().clearSearch();
+                                context.read<SearchBloc>().add(ClearSearch());
                                 setState(() {});
                               },
                             )
@@ -128,8 +130,8 @@ class _SearchPageState extends State<SearchPage> {
           ),
         ),
         body: SafeArea(
-          child: Consumer<ProductProvider>(
-            builder: (context, provider, child) {
+          child: BlocBuilder<SearchBloc, SearchState>(
+            builder: (context, state) {
               final query = _searchController.text.trim();
 
               if (query.isEmpty) {
@@ -140,7 +142,7 @@ class _SearchPageState extends State<SearchPage> {
                 );
               }
 
-              if (provider.isSearchLoading) {
+              if (state.status == SearchStatus.loading) {
                 return Skeletonizer(
                   enabled: true,
                   child: SingleChildScrollView(
@@ -201,14 +203,16 @@ class _SearchPageState extends State<SearchPage> {
                 );
               }
 
-              if (provider.searchErrorMessage != null) {
+              if (state.status == SearchStatus.error) {
                 return CustomErrorWidget(
-                  errorMessage: provider.searchErrorMessage!,
-                  onRetry: () => provider.getSearch(query),
+                  errorMessage: state.errorMessage!,
+                  onRetry: () => context
+                      .read<SearchBloc>()
+                      .add(SearchProducts(keyword: query)),
                 );
               }
 
-              if (provider.searchResults.isEmpty) {
+              if (state.searchResults.isEmpty) {
                 return CustomEmptyWidget(
                   icon: Icons.search_off_rounded,
                   title: 'ไม่พบสินค้าที่ค้นหา',
@@ -222,7 +226,7 @@ class _SearchPageState extends State<SearchPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ผลการค้นหา (${provider.searchResults.length} รายการ)',
+                      'ผลการค้นหา (${state.searchResults.length} รายการ)',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -235,10 +239,10 @@ class _SearchPageState extends State<SearchPage> {
                         alignment: WrapAlignment.start,
                         spacing: 16,
                         runSpacing: 16,
-                        children: List.generate(provider.searchResults.length, (
+                        children: List.generate(state.searchResults.length, (
                           index,
                         ) {
-                          final product = provider.searchResults[index];
+                          final product = state.searchResults[index];
                           return ProductCard(
                             size: size,
                             product: product,

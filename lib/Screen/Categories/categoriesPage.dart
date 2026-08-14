@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:products/Screen/Products/detailProductPage.dart';
-import 'package:products/Service/Provider/productProvider.dart';
+import 'package:products/bloc/category/category_bloc.dart';
+import 'package:products/bloc/category/category_event.dart';
+import 'package:products/bloc/category/category_state.dart';
 import 'package:products/constants.dart';
 import 'package:products/models/productsModel.dart';
 import 'package:products/widgets/productCard.dart';
 import 'package:products/widgets/stateMessageWidget.dart';
-import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class CategoriesPage extends StatefulWidget {
@@ -20,7 +22,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ProductProvider>().fetchCategories();
+      context.read<CategoryBloc>().add(FetchCategories());
     });
   }
 
@@ -57,17 +59,17 @@ class _CategoriesPageState extends State<CategoriesPage> {
         elevation: 0,
       ),
       body: SafeArea(
-        child: Consumer<ProductProvider>(
-          builder: (context, provider, child) {
+        child: BlocBuilder<CategoryBloc, CategoryState>(
+          builder: (context, state) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 12),
-                _buildCategoryHeader(provider),
+                _buildCategoryHeader(state),
                 const SizedBox(height: 12),
                 const Divider(height: 1, color: Color(0xFFEEEEEE)),
 
-                Expanded(child: _buildProductList(context, provider, size)),
+                Expanded(child: _buildProductList(context, state, size)),
               ],
             );
           },
@@ -76,8 +78,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
     );
   }
 
-  Widget _buildCategoryHeader(ProductProvider provider) {
-    if (provider.isCategoryLoading) {
+  Widget _buildCategoryHeader(CategoryState state) {
+    if (state.status == CategoryStatus.loading) {
       return Skeletonizer(
         enabled: true,
         child: Container(
@@ -94,7 +96,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       );
     }
 
-    if (provider.categoryErrorMessage != null && provider.categories.isEmpty) {
+    if (state.categoryErrorMessage != null && state.categories.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Container(
@@ -114,7 +116,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  provider.categoryErrorMessage!,
+                  state.categoryErrorMessage!,
                   style: const TextStyle(color: Colors.red, fontSize: 13),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -122,7 +124,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
               ),
               const SizedBox(width: 8),
               TextButton(
-                onPressed: () => provider.fetchCategories(),
+                onPressed: () =>
+                    context.read<CategoryBloc>().add(FetchCategories()),
                 child: const Text(
                   'ลองใหม่',
                   style: TextStyle(fontWeight: FontWeight.bold),
@@ -134,7 +137,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       );
     }
 
-    if (provider.categories.isEmpty) {
+    if (state.categories.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
@@ -151,7 +154,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
             ),
             const Spacer(),
             TextButton(
-              onPressed: () => provider.fetchCategories(),
+              onPressed: () =>
+                  context.read<CategoryBloc>().add(FetchCategories()),
               child: const Text('ลองใหม่'),
             ),
           ],
@@ -159,13 +163,13 @@ class _CategoriesPageState extends State<CategoriesPage> {
       );
     }
 
-    final selectedName = provider.selectedCategoryName ?? '';
+    final selectedName = state.selectedCategoryName ?? '';
     final displayName = _formatCategoryName(selectedName);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: InkWell(
-        onTap: () => _showCategorySearchPicker(context, provider),
+        onTap: () => _showCategorySearchPicker(context, state),
         borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -228,7 +232,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
 
   void _showCategorySearchPicker(
     BuildContext context,
-    ProductProvider provider,
+    CategoryState categoryState,
   ) {
     showModalBottomSheet(
       context: context,
@@ -240,7 +244,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
 
         return StatefulBuilder(
           builder: (context, setModalState) {
-            final filteredCategories = provider.categories.where((cat) {
+            final filteredCategories = categoryState.categories.where((cat) {
               final rawName = cat.name ?? cat.slug ?? '';
               final formattedName = _formatCategoryName(rawName);
               return rawName.toLowerCase().contains(
@@ -370,7 +374,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                 rawName,
                               );
                               final isSelected =
-                                  provider.selectedCategoryName == rawName;
+                                  categoryState.selectedCategoryName == rawName;
 
                               return ListTile(
                                 contentPadding: const EdgeInsets.symmetric(
@@ -398,7 +402,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                 onTap: () {
                                   Navigator.pop(context);
                                   if (!isSelected) {
-                                    provider.fetchCategoryProducts(rawName);
+                                    this.context.read<CategoryBloc>().add(
+                                      FetchCategoryProducts(
+                                        categoryName: rawName,
+                                      ),
+                                    );
                                   }
                                 },
                               );
@@ -416,10 +424,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
 
   Widget _buildProductList(
     BuildContext context,
-    ProductProvider provider,
+    CategoryState state,
     Size size,
   ) {
-    if (provider.isCategoryProductsLoading) {
+    if (state.isCategoryProductsLoading) {
       return Skeletonizer(
         enabled: true,
         child: SingleChildScrollView(
@@ -463,22 +471,26 @@ class _CategoriesPageState extends State<CategoriesPage> {
       );
     }
 
-    if (provider.categoryProductsErrorMessage != null &&
-        provider.categoryProducts.isEmpty) {
+    if (state.categoryProductsErrorMessage != null &&
+        state.categoryProducts.isEmpty) {
       return CustomErrorWidget(
-        errorMessage: provider.categoryProductsErrorMessage!,
+        errorMessage: state.categoryProductsErrorMessage!,
         onRetry: () {
-          if (provider.selectedCategoryName != null) {
-            provider.fetchCategoryProducts(provider.selectedCategoryName!);
+          if (state.selectedCategoryName != null) {
+            context.read<CategoryBloc>().add(
+              FetchCategoryProducts(
+                categoryName: state.selectedCategoryName!,
+              ),
+            );
           } else {
-            provider.fetchCategories();
+            context.read<CategoryBloc>().add(FetchCategories());
           }
         },
       );
     }
 
-    if (provider.categoryProducts.isEmpty) {
-      final catName = _formatCategoryName(provider.selectedCategoryName ?? '');
+    if (state.categoryProducts.isEmpty) {
+      final catName = _formatCategoryName(state.selectedCategoryName ?? '');
       return CustomEmptyWidget(
         icon: Icons.inventory_2_outlined,
         title: 'ไม่พบรายการสินค้า',
@@ -486,8 +498,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
             ? 'ขณะนี้ไม่พบรายการสินค้าในหมวดหมู่ "$catName"'
             : 'ขณะนี้ไม่พบรายการสินค้าในหมวดหมู่นี้',
         onAction: () {
-          if (provider.selectedCategoryName != null) {
-            provider.fetchCategoryProducts(provider.selectedCategoryName!);
+          if (state.selectedCategoryName != null) {
+            context.read<CategoryBloc>().add(
+              FetchCategoryProducts(
+                categoryName: state.selectedCategoryName!,
+              ),
+            );
           }
         },
         actionLabel: 'ลองใหม่',
@@ -504,10 +520,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
               alignment: WrapAlignment.start,
               spacing: 16,
               runSpacing: 16,
-              children: List.generate(provider.categoryProducts.length, (
+              children: List.generate(state.categoryProducts.length, (
                 index,
               ) {
-                final product = provider.categoryProducts[index];
+                final product = state.categoryProducts[index];
                 return ProductCard(
                   size: size,
                   product: product,
