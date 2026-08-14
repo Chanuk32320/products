@@ -1,24 +1,23 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:products/Screen/Products/detailProductPage.dart';
-import 'package:products/Service/Provider/productProvider.dart';
 import 'package:products/constants.dart';
 import 'package:products/models/productsModel.dart';
+import 'package:products/providers/search_provider.dart';
 import 'package:products/widgets/productCard.dart';
 import 'package:products/widgets/stateMessageWidget.dart';
-import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class SearchPage extends StatefulWidget {
+class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key, this.previousPage});
   final Widget? previousPage;
 
   @override
-  State<SearchPage> createState() => _SearchPageState();
+  ConsumerState<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage> {
+class _SearchPageState extends ConsumerState<SearchPage> {
   final FocusNode _focusNode = FocusNode();
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
@@ -34,9 +33,9 @@ class _SearchPageState extends State<SearchPage> {
     _debounce = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
       if (text.trim().isEmpty) {
-        context.read<ProductProvider>().clearSearch();
+        ref.read(searchNotifierProvider.notifier).clearSearch();
       } else {
-        context.read<ProductProvider>().getSearch(text);
+        ref.read(searchNotifierProvider.notifier).getSearch(text);
       }
     });
   }
@@ -44,9 +43,9 @@ class _SearchPageState extends State<SearchPage> {
   void _onSearchSubmitted(String text) {
     _debounce?.cancel();
     if (text.trim().isNotEmpty) {
-      context.read<ProductProvider>().getSearch(text);
+      ref.read(searchNotifierProvider.notifier).getSearch(text);
     } else {
-      context.read<ProductProvider>().clearSearch();
+      ref.read(searchNotifierProvider.notifier).clearSearch();
     }
   }
 
@@ -61,6 +60,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final searchState = ref.watch(searchNotifierProvider);
 
     return GestureDetector(
       onTap: () => _focusNode.unfocus(),
@@ -110,7 +110,9 @@ class _SearchPageState extends State<SearchPage> {
                               ),
                               onPressed: () {
                                 _searchController.clear();
-                                context.read<ProductProvider>().clearSearch();
+                                ref
+                                    .read(searchNotifierProvider.notifier)
+                                    .clearSearch();
                                 setState(() {});
                               },
                             )
@@ -128,19 +130,20 @@ class _SearchPageState extends State<SearchPage> {
           ),
         ),
         body: SafeArea(
-          child: Consumer<ProductProvider>(
-            builder: (context, provider, child) {
+          child: Builder(
+            builder: (context) {
               final query = _searchController.text.trim();
 
               if (query.isEmpty) {
                 return const CustomEmptyWidget(
                   icon: Icons.search_rounded,
                   title: 'ค้นหาสินค้าที่ต้องการ',
-                  message: 'พิมพ์ชื่อสินค้าหรือคำค้นหาในช่องด้านบนเพื่อค้นหาสินค้า',
+                  message:
+                      'พิมพ์ชื่อสินค้าหรือคำค้นหาในช่องด้านบนเพื่อค้นหาสินค้า',
                 );
               }
 
-              if (provider.isSearchLoading) {
+              if (searchState.isSearchLoading) {
                 return Skeletonizer(
                   enabled: true,
                   child: SingleChildScrollView(
@@ -201,18 +204,21 @@ class _SearchPageState extends State<SearchPage> {
                 );
               }
 
-              if (provider.searchErrorMessage != null) {
+              if (searchState.searchErrorMessage != null) {
                 return CustomErrorWidget(
-                  errorMessage: provider.searchErrorMessage!,
-                  onRetry: () => provider.getSearch(query),
+                  errorMessage: searchState.searchErrorMessage!,
+                  onRetry: () => ref
+                      .read(searchNotifierProvider.notifier)
+                      .getSearch(query),
                 );
               }
 
-              if (provider.searchResults.isEmpty) {
+              if (searchState.searchResults.isEmpty) {
                 return CustomEmptyWidget(
                   icon: Icons.search_off_rounded,
                   title: 'ไม่พบสินค้าที่ค้นหา',
-                  message: 'ไม่พบสินค้าที่ตรงกับคำค้นหา "$query"\nลองค้นหาด้วยคำค้นอื่น',
+                  message:
+                      'ไม่พบสินค้าที่ตรงกับคำค้นหา "$query"\nลองค้นหาด้วยคำค้นอื่น',
                 );
               }
 
@@ -222,7 +228,7 @@ class _SearchPageState extends State<SearchPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ผลการค้นหา (${provider.searchResults.length} รายการ)',
+                      'ผลการค้นหา (${searchState.searchResults.length} รายการ)',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -235,26 +241,28 @@ class _SearchPageState extends State<SearchPage> {
                         alignment: WrapAlignment.start,
                         spacing: 16,
                         runSpacing: 16,
-                        children: List.generate(provider.searchResults.length, (
-                          index,
-                        ) {
-                          final product = provider.searchResults[index];
-                          return ProductCard(
-                            size: size,
-                            product: product,
-                            onTap: () {
-                              if (product.id != null) {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        DetailProductPage(id: product.id!),
-                                  ),
-                                );
-                              }
-                            },
-                          );
-                        }),
+                        children: List.generate(
+                          searchState.searchResults.length,
+                          (index) {
+                            final product = searchState.searchResults[index];
+                            return ProductCard(
+                              size: size,
+                              product: product,
+                              onTap: () {
+                                if (product.id != null) {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => DetailProductPage(
+                                        id: product.id!,
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ],

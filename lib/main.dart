@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:products/Service/Provider/productProvider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:products/Screen/firstPage.dart';
 
 void main() {
   runApp(
-    MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => ProductProvider())],
-      child: const MyApp(),
+    const ProviderScope(
+      child: MyApp(),
     ),
   );
 }

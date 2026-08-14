@@ -1,17 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
-import 'package:products/Service/Provider/productProvider.dart';
 import 'package:products/main.dart';
 
 void main() {
   testWidgets('App renders correctly', (WidgetTester tester) async {
-    // Build app with Provider context
+    // Build app with Riverpod ProviderScope
     await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => ProductProvider()),
-        ],
-        child: const MyApp(),
+      const ProviderScope(
+        child: MyApp(),
       ),
     );
 

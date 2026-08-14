@@ -1,31 +1,23 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:products/Service/Provider/productProvider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:products/constants.dart';
 import 'package:products/models/productsModel.dart';
+import 'package:products/providers/product_detail_provider.dart';
 import 'package:products/widgets/stateMessageWidget.dart';
-import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class DetailProductPage extends StatefulWidget {
+class DetailProductPage extends ConsumerStatefulWidget {
   const DetailProductPage({super.key, required this.id});
   final int id;
 
   @override
-  State<DetailProductPage> createState() => _DetailProductPageState();
+  ConsumerState<DetailProductPage> createState() => _DetailProductPageState();
 }
 
-class _DetailProductPageState extends State<DetailProductPage> {
+class _DetailProductPageState extends ConsumerState<DetailProductPage> {
   int _selectedImageIndex = 0;
   final PageController _pageController = PageController();
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ProductProvider>().fetchProductById(widget.id);
-    });
-  }
 
   @override
   void dispose() {
@@ -33,8 +25,18 @@ class _DetailProductPageState extends State<DetailProductPage> {
     super.dispose();
   }
 
+  String _cleanErrorMessage(Object error) {
+    String msg = error.toString();
+    if (msg.startsWith('Exception: ')) {
+      msg = msg.substring('Exception: '.length);
+    }
+    return msg;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final asyncProduct = ref.watch(productDetailProvider(widget.id));
+
     return Scaffold(
       backgroundColor: const Color(0xFFFFFCF9),
       appBar: AppBar(
@@ -57,30 +59,15 @@ class _DetailProductPageState extends State<DetailProductPage> {
         ),
         elevation: 0,
       ),
-      body: Consumer<ProductProvider>(
-        builder: (context, provider, child) {
-          if (provider.isDetailLoading) {
-            return _buildSkeletonLoading(context);
-          }
-
-          if (provider.detailErrorMessage != null) {
-            return CustomErrorWidget(
-              errorMessage: provider.detailErrorMessage!,
-              onRetry: () {
-                provider.fetchProductById(widget.id);
-              },
-            );
-          }
-
-          final product = provider.selectedProduct;
-          if (product == null) {
-            return const CustomEmptyWidget(
-              title: 'ไม่พบสินค้านี้',
-              message: 'ไม่พบข้อมูลของสินค้าที่ท่านต้องการดู',
-              icon: Icons.inventory_2_outlined,
-            );
-          }
-
+      body: asyncProduct.when(
+        loading: () => _buildSkeletonLoading(context),
+        error: (err, stack) => CustomErrorWidget(
+          errorMessage: _cleanErrorMessage(err),
+          onRetry: () {
+            ref.invalidate(productDetailProvider(widget.id));
+          },
+        ),
+        data: (product) {
           return Column(
             children: [
               Expanded(
@@ -90,7 +77,6 @@ class _DetailProductPageState extends State<DetailProductPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildImageCarousel(product),
-
                       Padding(
                         padding: const EdgeInsets.all(16.0),
                         child: Column(
@@ -98,7 +84,6 @@ class _DetailProductPageState extends State<DetailProductPage> {
                           children: [
                             _buildHeaderTags(product),
                             const SizedBox(height: 8),
-
                             Text(
                               product.title ?? 'ไม่มีชื่อสินค้า',
                               style: const TextStyle(
@@ -109,23 +94,18 @@ class _DetailProductPageState extends State<DetailProductPage> {
                               ),
                             ),
                             const SizedBox(height: 12),
-
                             _buildPriceSection(product),
                             const SizedBox(height: 12),
-
                             _buildRatingAndStock(product),
                             const SizedBox(height: 16),
                             const Divider(height: 1, color: Color(0xFFEEEEEE)),
                             const SizedBox(height: 16),
-
                             _buildDescriptionSection(product),
                             const SizedBox(height: 16),
                             const Divider(height: 1, color: Color(0xFFEEEEEE)),
                             const SizedBox(height: 16),
-
                             _buildProductSpecs(product),
                             const SizedBox(height: 16),
-
                             if (product.reviews != null &&
                                 product.reviews!.isNotEmpty) ...[
                               const Divider(
@@ -143,7 +123,6 @@ class _DetailProductPageState extends State<DetailProductPage> {
                   ),
                 ),
               ),
-
               _buildBottomActionBar(context, product),
             ],
           );
